@@ -10,6 +10,8 @@ Some jargon used in the rules and scripts here:
    my own lineage assignments and/or partis' automatic groupings
 """
 
+from Bio import SeqIO
+
 def input_for_partis_ngs_fasta(w):
     """List specimen names that should be used for partis for one subject+chain type"""
     specs = []
