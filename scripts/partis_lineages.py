@@ -22,7 +22,7 @@ COLS_HEAVY =  [
     "junction_aa_length_min",
     "junction_aa_length_max"]
 COLS_LIGHT = [f"light_{col}" for col in COLS_HEAVY if col != "d_call"]
-COLS_UCA_HEAVY = ["uca_sequence_id", "uca_sequence"] + \
+COLS_UCA_HEAVY = ["uca_sequence_id", "uca_sequence", "uca_identity_max", "uca_identity_min"] + \
     [f"uca_cdr{idx+1}_aa_length_diff" for idx in range(3)]
 COLS_UCA_LIGHT = [f"{col}_light" for col in COLS_UCA_HEAVY]
 COLS = ["lineage_group", "names", "timepoint", "category", "total"] + \
@@ -112,6 +112,11 @@ def _summarize_uca_info(rows, chain):
     suffix = {"heavy": "", "light": "_light"}[chain]
     uca_seq_id = {row[f"uca_sequence_id{suffix}"] for row in rows}
     uca_seq = {row[f"uca_sequence{suffix}"] for row in rows}
+    # summarize UCA identity info but only for those with CDRs defined (to
+    # avoid one-off weird antibodies skewing the values)
+    cdr_rows = list(filter(lambda row: all(row[f"cdr{x}_aa"] for x in (1, 2, 3)), rows))
+    uca_idents = [row[f"uca_identity{suffix}"] for row in cdr_rows]
+    uca_idents = [float(val) for val in uca_idents if val != ""]
     assert len(uca_seq_id) == 1
     assert len(uca_seq) == 1
     uca_seq_id = uca_seq_id.pop()
@@ -119,6 +124,9 @@ def _summarize_uca_info(rows, chain):
     out = {
         f"uca_sequence_id{suffix}": uca_seq_id,
         f"uca_sequence{suffix}": uca_seq}
+    if uca_idents:
+        out[f"uca_identity_max{suffix}"] = max(uca_idents)
+        out[f"uca_identity_min{suffix}"] = min(uca_idents)
     for idx in range(3):
         diff = sorted({row[f"uca_cdr{idx+1}_aa_length_diff{suffix}"] for row in rows} - {"+0"})
         out[f"uca_cdr{idx+1}_aa_length_diff{suffix}"] = " ".join(diff)

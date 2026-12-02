@@ -17,6 +17,14 @@ import gzip
 import argparse
 from collections import defaultdict
 from csv import DictReader, DictWriter
+from Bio import Align
+
+# Used to compare ab seqs with their UCAs
+ALIGNER = Align.PairwiseAligner()
+ALIGNER.gap_score = -1
+ALIGNER.end_gap_score = 0
+ALIGNER.internal_gap_score = -5
+ALIGNER.open_gap_score = -10
 
 def get_family(txt):
     if not txt:
@@ -347,6 +355,18 @@ def _assign_lineage_groups(out, lin_prefix=None, auto_group_for=None):
             row["lineage_group"] = row["lineage"]
             row["lineage_group_category"] = "manual"
 
+def _calc_ident(aln_target, aln_query):
+    """Calcuate % identity of aligned query to target, ignoring end gaps"""
+    span_target = re.fullmatch("-*(.*[^-])-*", aln_target).span(1)
+    span_query = re.fullmatch("-*(.*[^-])-*", aln_query).span(1)
+    idx_start = max(span_target[0], span_query[0])
+    idx_end = min(span_target[1], span_query[1])
+    subseq_target = aln_target[idx_start:idx_end]
+    subseq_query = aln_query[idx_start:idx_end]
+    matches = sum(x == y for x, y in zip(subseq_target, subseq_query, strict=True))
+    ident = matches/(idx_end - idx_start + 1)*100
+    return ident
+
 def _note_uca_diffs(out, uca_annots):
     for row in out:
         for suffix in ("", "_light"):
@@ -360,8 +380,17 @@ def _note_uca_diffs(out, uca_annots):
             for prefix in prefixes:
                 if (uca_attrs := uca_annots.get(f"{prefix}_{chain}")):
                     out_suffix = "" if chain == "heavy" else "_light"
+                    uca_seq = uca_attrs["sequence"].replace("-", "")
                     row[f"uca_sequence_id{out_suffix}"] = uca_attrs["sequence_id"]
-                    row[f"uca_sequence{out_suffix}"] = uca_attrs["sequence"].replace("-", "")
+                    row[f"uca_sequence{out_suffix}"] = uca_seq
+                    # We have V identity % as supplied via IgBLAST AIRR, but
+                    # for cases where we have a UCA sequence, also calculate
+                    # based on that
+                    if row[f"sequence{out_suffix}"]:
+                        aln = ALIGNER.align(
+                            uca_seq.upper(),
+                            row[f"sequence{out_suffix}"].replace("-", "").upper())[0]
+                        row[f"uca_identity{out_suffix}"] = _calc_ident(aln[0], aln[1])
                     for num in range(1, 4):
                         len_uca = len(uca_attrs[f"cdr{num}_aa"])
                         ab_key = f"cdr{num}_aa"
@@ -491,11 +520,13 @@ def partis_seq_lineage_info(
         "lineage",
         "uca_sequence_id",
         "uca_sequence",
+        "uca_identity",
         "uca_cdr1_aa_length_diff",
         "uca_cdr2_aa_length_diff",
         "uca_cdr3_aa_length_diff",
         "uca_sequence_id_light",
         "uca_sequence_light",
+        "uca_identity_light",
         "uca_cdr1_aa_length_diff_light",
         "uca_cdr2_aa_length_diff_light",
         "uca_cdr3_aa_length_diff_light",

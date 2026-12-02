@@ -115,9 +115,17 @@ def _prep_uca_cols(rows, chain):
     assert len(uca_seqs) == 1
     uca_ids = uca_ids.pop()
     uca_seqs = uca_seqs.pop()
+    uca_ident_max = [row[f"uca_identity_max{suffix}"] for row in rows]
+    uca_ident_max = [float(val) for val in uca_ident_max if val != ""]
+    uca_ident_max = max(uca_ident_max) if uca_ident_max else None
+    uca_ident_min = [row[f"uca_identity_min{suffix}"] for row in rows]
+    uca_ident_min = [float(val) for val in uca_ident_min if val != ""]
+    uca_ident_min = min(uca_ident_min) if uca_ident_min else None
     out = {
         f"uca_sequence_id{suffix}": uca_ids,
-        f"uca_sequence{suffix}": uca_seqs}
+        f"uca_sequence{suffix}": uca_seqs,
+        f"uca_identity_max{suffix}": uca_ident_max,
+        f"uca_identity_min{suffix}": uca_ident_min}
     out.update(
         {f"uca_cdr{idx+1}_aa_length_diff{suffix}": diff for idx, diff in enumerate(diffs)})
     return out
@@ -163,9 +171,11 @@ def _prep_cols(info):
     # [f"uca_cdr{idx+1}_aa_length_diff{suffix}"
     cols = [
         "lineage_group", "names",
-        "uca_sequence_id", "uca_sequence"] + \
+        "uca_sequence_id", "uca_sequence",
+            "uca_identity_max", "uca_identity_min"] + \
             [f"uca_cdr{idx+1}_aa_length_diff" for idx in range(3)] + [
-        "uca_sequence_id_light", "uca_sequence_light"] + \
+        "uca_sequence_id_light", "uca_sequence_light",
+            "uca_identity_max_light", "uca_identity_min_light"] + \
             [f"uca_cdr{idx+1}_aa_length_diff_light" for idx in range(3)] + [
         "lineage_attrs", "comments", "suspected_vddj"]
     for category in categories:
