@@ -151,6 +151,16 @@ def __include_igblast_attrs(row_out, igblast):
         "junction_aa": igblast_attrs["junction_aa"],
         "junction_aa_length":
             len(igblast_attrs["junction_aa"]) if igblast_attrs["sequence"] else None})
+    # NOTE: I only realized much later that for certain edge cases (with Sanger
+    # sequences with messy 5' ends, basically) the `{thing}_aa` sequences from
+    # IgBLAST do NOT actually provide the translation of `{thing}` but rather a
+    # slightly truncated version (corresponding to an inferred frame shift for
+    # the overall antibody sequence).  Given that the nucleotide sequences
+    # appear to more reliably give what I would actually expect, in a perfect
+    # world I would switch this around and just do the translation myself from
+    # those.  But for now, just leaving this note, and adding the NT seqs so I
+    # can make use of them for this if needed.
+    row_out.update({f"cdr{num}": igblast_attrs[f"cdr{num}"] for num in range(1, 4)})
     row_out.update({f"cdr{num}_aa": igblast_attrs[f"cdr{num}_aa"] for num in range(1, 4)})
 
 def __include_custom_attrs(row_out, custom_annots):
@@ -181,6 +191,7 @@ def __include_isolate_light_attrs(row_out, isolate_light_annots):
     "light_junction_aa": attrs.get("junction_aa"),
     "light_junction_aa_length":
         len(attrs.get("junction_aa", "")) if row_out["sequence_light"] else None})
+    row_out.update({f"light_cdr{num}": attrs.get(f"cdr{num}") for num in range(1, 4)})
     row_out.update({f"light_cdr{num}_aa": attrs.get(f"cdr{num}_aa") for num in range(1, 4)})
 
 def _check_for_duplicated_isolates(out):
@@ -501,6 +512,7 @@ def partis_seq_lineage_info(
     _finalize(out)
     keys_by_chain = [
         "v_family", "j_family", "v_identity", "junction_aa", "junction_aa_length"] + \
+        [f"cdr{num}" for num in range(1, 4)] + \
         [f"cdr{num}_aa" for num in range(1, 4)]
     keys = [
         "lineage_group",
