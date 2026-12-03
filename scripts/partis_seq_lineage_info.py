@@ -20,11 +20,18 @@ from csv import DictReader, DictWriter
 from Bio import Align
 
 # Used to compare ab seqs with their UCAs
+# I've been having a hell of a time with alignment settings that handle all
+# edge cases, but, I THINK this will give reasonable alignments even for:
+#  * "too long" antibody sequences (10x with more than just VDJ)
+#  * "too short" without full VDJ
+#  * indels compared to UCA
 ALIGNER = Align.PairwiseAligner()
-ALIGNER.gap_score = -1
-ALIGNER.end_gap_score = 0
-ALIGNER.internal_gap_score = -5
+ALIGNER.gap_score = -2
+ALIGNER.mismatch_score = -1
+ALIGNER.end_gap_score = -1
 ALIGNER.open_gap_score = -10
+#ALIGNER.internal_gap_score = -5
+#ALIGNER.mode = "local"
 
 def get_family(txt):
     if not txt:
