@@ -114,7 +114,8 @@ def _summarize_uca_info(rows, chain):
     uca_seq = {row[f"uca_sequence{suffix}"] for row in rows}
     # summarize UCA identity info but only for those with CDRs defined (to
     # avoid one-off weird antibodies skewing the values)
-    cdr_rows = list(filter(lambda row: all(row[f"cdr{x}_aa"] for x in (1, 2, 3)), rows))
+    prefix = {"heavy": "", "light": "light_"}[chain]
+    cdr_rows = list(filter(lambda row: all(row[f"{prefix}cdr{x}_aa"] for x in (1, 2, 3)), rows))
     uca_idents = [row[f"uca_identity{suffix}"] for row in cdr_rows]
     uca_idents = [float(val) for val in uca_idents if val != ""]
     assert len(uca_seq_id) == 1
