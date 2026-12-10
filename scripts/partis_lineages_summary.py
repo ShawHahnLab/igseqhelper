@@ -12,7 +12,7 @@ from csv import DictReader, DictWriter
 DEFAULT_SORT_JUNCT_MIN=23
 DEFAULT_SORT_TOTAL_MIN=2
 
-def _condense_names(rows):
+def _condense_names(rows, maxnames=0):
     # note isolate names if there aren't too many
     names = set()
     for row in rows:
@@ -27,7 +27,7 @@ def _condense_names(rows):
         # CC01-40/CC01-41/.../CC01-45/CC01-46
         # as
         # "CC01-40 through CC01-46"
-        names = "/".join(names) if len(names) < 10 else "(many)"
+        names = "/".join(names) if (not maxnames or len(names) < maxnames) else "(many)"
     return names
 
 def get_junction_aa_lengths(rows, prefix, case):

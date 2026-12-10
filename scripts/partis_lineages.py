@@ -141,10 +141,11 @@ def partis_lineages(csv_in, csv_out):
         # within each lineage group, group rows by timepoint and category
         for key, rows in _group_rows(rows).items():
             # set up output per group+timepoint+category
-            # note original IDs if there aren't too many of them
+            # note original IDs (if there aren't too many of them; will cap
+            # total number for cateogry NGS since there many be a huge number)
             names = ""
             names = {row["sequence_id_original"] for row in rows}
-            names = "/".join(sorted(names)) if len(names) < 10 else "(many)"
+            names = "(many)" if (len(names) >= 10 and key[1] == "ngs") else "/".join(sorted(names))
             row_out = {
                 "lineage_group": lineage_group,
                 "names": names}
