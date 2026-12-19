@@ -98,6 +98,15 @@ def _format_d_call(rows):
         d_call = "/".join(sorted(d_call))
     return d_call
 
+def __sort_weeks(things):
+    # things like: ("wk108+1", "wk12+1")
+    # should become: ("wk12+1", "wk108+1")
+    def keyfunc(txt):
+        if (match := re.search("wk([0-9]+)", txt)):
+            return int(match.group(1))
+        return 0
+    return sorted(things, key=keyfunc)
+
 def _prep_uca_cols(rows, chain):
     suffix = {"heavy": "", "light": "_light"}[chain]
     uca_ids = set()
@@ -110,7 +119,7 @@ def _prep_uca_cols(rows, chain):
         for idx in range(3):
             diffs_here = set(row[f"uca_cdr{idx+1}_aa_length_diff{suffix}"].split(" ")) - {""}
             diffs[idx].update({f"wk{tp}{diff}" for diff in diffs_here})
-    diffs = tuple(" ".join(sorted(diff)) for diff in diffs)
+    diffs = tuple(" ".join(__sort_weeks(diff)) for diff in diffs)
     assert len(uca_ids) == 1
     assert len(uca_seqs) == 1
     uca_ids = uca_ids.pop()
