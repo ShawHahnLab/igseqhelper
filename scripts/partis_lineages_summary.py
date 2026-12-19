@@ -30,10 +30,17 @@ def _condense_names(rows, maxnames=0):
         names = "/".join(names) if (not maxnames or len(names) < maxnames) else "(many)"
     return names
 
+def intish(val, default=0):
+    """Return int(val) if possible else give default"""
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return default
+
 def get_junction_aa_lengths(rows, prefix, case):
     """Nonzero junction aa length mins or maxes across rows"""
     key = f"{prefix}junction_aa_length_{case}"
-    return [int(row[key]) for row in rows if row[key]]
+    return [intish(row[key]) for row in rows if intish(row[key])]
 
 def get_juncts_for(rows, prefix, vcase):
     """Non-empty junctions paired with corresponding v identities for max/min case"""
@@ -292,9 +299,9 @@ def partis_lineages_summary(csv_in, csv_out, csv_in_lineage_attrs=None, *,
     #  * longest junctions
     #  * highest member count
     out.sort(key=lambda row: (
-        not row["junction_aa_length_max"] >= sort_junct_min,
+        not (row["junction_aa_length_max"] and row["junction_aa_length_max"] >= sort_junct_min),
         not row["total"] >= sort_total_min,
-        -row["junction_aa_length_max"],
+        -(row["junction_aa_length_max"] or 0),
         -row["total"]))
     _write(csv_out, cols, out)
 

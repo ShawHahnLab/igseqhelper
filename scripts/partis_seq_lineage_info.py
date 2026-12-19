@@ -157,7 +157,7 @@ def __include_igblast_attrs(row_out, igblast):
         "d_call": igblast_attrs["d_call"],
         "junction_aa": igblast_attrs["junction_aa"],
         "junction_aa_length":
-            len(igblast_attrs["junction_aa"]) if igblast_attrs["sequence"] else None})
+            len(igblast_attrs["junction_aa"]) if igblast_attrs["junction_aa"] else None})
     # NOTE: I only realized much later that for certain edge cases (with Sanger
     # sequences with messy 5' ends, basically) the `{thing}_aa` sequences from
     # IgBLAST do NOT actually provide the translation of `{thing}` but rather a
