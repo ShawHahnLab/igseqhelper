@@ -69,8 +69,10 @@ def _prep_chain_attrs(rows, chain):
         f"{prefix}v_identity_max": juncts_max[0][0] if juncts_max else None,
         f"{prefix}d_call": _format_d_call(rows) if chain == "heavy" else "",
         f"{prefix}d_call_source": "igblast" if chain == "heavy" else "",
-        f"{prefix}cdr3_aa_length_min": max(0, (junction_aa_length_min or 0) - 2),
-        f"{prefix}cdr3_aa_length_max": max(0, (junction_aa_length_max or 0) - 2),
+        f"{prefix}cdr3_aa_length_min": junction_aa_length_min - 2 \
+                if junction_aa_length_min else None,
+        f"{prefix}cdr3_aa_length_max": junction_aa_length_max - 2 \
+                if junction_aa_length_max else None,
         f"{prefix}junction_aa_v_min": juncts_min[0][1] if juncts_min else None,
         f"{prefix}junction_aa_v_max": juncts_max[0][1] if juncts_max else None,
         f"{prefix}junction_aa_length_min": junction_aa_length_min,
